@@ -1,322 +1,201 @@
-import { useRef, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
-  Bell,
-  AlertTriangle,
-  Monitor,
-  BarChart3,
-  Settings,
+  FileSearch,
+  Code2,
+  MessageSquare,
+  Server,
   Shield,
   LogOut,
   Menu,
   X,
-  ChevronLeft,
-  ChevronRight,
-  Activity,
-  History,
-  FileSearch,
-  Cpu
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useData } from '@/context/DataContext';
 import { getNavItemsForRole } from '@/config/navigation';
-import gsap from 'gsap';
-import type { NavItem, User } from '@/types';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { cn } from '@/lib/utils';
+import type { NavItem } from '@/types';
 
-interface SidebarProps {
-  currentPage: string;
-  onNavigate: (page: string) => void;
-  isCollapsed: boolean;
-  isMobileOpen: boolean;
-  onToggleCollapse: () => void;
-  onCloseMobile: () => void;
-  onLogout: () => void;
-}
-
-const iconMap: Record<string, React.ElementType> = {
+const iconMap: Record<string, typeof LayoutDashboard> = {
   overview: LayoutDashboard,
-  scanner: FileSearch,
-  logs: History,
-  alerts: Bell,
-  threats: AlertTriangle,
-  ai_stats: BarChart3,
-  settings: Settings,
-  dashboard: Activity,
-  Search: FileSearch
+  logs: FileSearch,
+  scanner: Code2,
+  alerts: MessageSquare,
+  server: Server,
 };
 
-interface NavContentProps {
-  isMobile?: boolean;
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
-  onCloseMobile: () => void;
-  logoRef?: React.RefObject<HTMLDivElement | null>;
-  itemsRef?: React.RefObject<HTMLDivElement | null>;
-  currentPage: string;
-  onNavigate: (page: string) => void;
-  onLogout: () => void;
-  user: User | null;
-  navItems: NavItem[];
+const shellClass =
+  'flex h-full min-h-0 flex-col border-r border-white/[0.08] bg-[#111318]/80 backdrop-blur-xl';
+
+function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  return (
+    <nav className="space-y-1.5 px-3">
+      {items.map((item) => {
+        const Icon = iconMap[item.icon] ?? FileSearch;
+
+        return (
+          <NavLink
+            key={item.id}
+            to={item.path}
+            end={item.path === '/'}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn(
+                'group block rounded-xl border border-transparent outline-none transition-colors duration-300',
+                isActive ? 'border-[#00d4c3]/25 bg-[#00d4c3]/[0.08]' : 'hover:border-white/[0.06] hover:bg-white/[0.04]'
+              )
+            }
+          >
+            {({ isActive }) => (
+              <motion.div
+                className={cn(
+                  'relative flex items-center gap-3 px-3.5 py-3 text-sm font-medium',
+                  isActive ? 'text-[#00d4c3]' : 'text-zinc-500 hover:text-zinc-100'
+                )}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+              >
+                {isActive && (
+                  <span
+                    className="absolute left-0 top-1/2 h-8 w-0.5 -translate-y-1/2 rounded-full bg-[#00d4c3] shadow-[0_0_14px_rgba(0,212,195,0.55)]"
+                    aria-hidden
+                  />
+                )}
+                <Icon
+                  className={cn(
+                    'h-5 w-5 shrink-0 transition-colors duration-300',
+                    isActive ? 'text-[#00d4c3]' : 'text-zinc-500 group-hover:text-[#00d4c3]/80'
+                  )}
+                />
+                <span className="truncate tracking-tight">{item.label}</span>
+              </motion.div>
+            )}
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
 }
 
-const NavContent = ({
-  isMobile = false,
-  isCollapsed,
-  onToggleCollapse,
-  onCloseMobile,
-  logoRef,
-  itemsRef,
-  currentPage,
-  onNavigate,
-  onLogout,
-  user,
-  navItems
-}: NavContentProps) => (
-  <>
-    <div
-      ref={isMobile ? null : logoRef}
-      className={`flex items-center justify-between border-b border-white/[0.04] ${
-        isMobile ? 'h-16 px-4' : isCollapsed ? 'h-16 px-3' : 'h-20 px-5'
-      }`}
-    >
-      <div className="flex items-center gap-3">
-        <div className={`rounded-xl bg-gradient-to-br from-[#00d4c3] to-[#00a896] flex items-center justify-center flex-shrink-0 shadow-lg shadow-[#00d4c3]/20 ${
-          isMobile || !isCollapsed ? 'w-11 h-11' : 'w-10 h-10'
-        }`}>
-          <Shield className={`text-[#050505] ${isMobile || !isCollapsed ? 'w-6 h-6' : 'w-5 h-5'}`} />
-        </div>
-        {(isMobile || !isCollapsed) && (
-          <div className="overflow-hidden">
-            <h1 className="text-sm font-bold text-[#f4f6fb] tracking-tight">AI SIEM</h1>
-            <p className="text-[10px] text-[#00d4c3] font-bold uppercase tracking-widest opacity-80">Core System</p>
-          </div>
-        )}
-      </div>
-      {isMobile && (
-        <button
-          onClick={onCloseMobile}
-          className="p-2 rounded-lg text-[#6b7280] hover:text-[#f4f6fb] hover:bg-white/[0.05] transition-all"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      )}
-      {!isMobile && (
-        <button
-          onClick={onToggleCollapse}
-          className="p-1.5 rounded-lg text-[#6b7280] hover:text-[#f4f6fb] hover:bg-white/[0.05] transition-all hidden xl:block"
-        >
-          {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-        </button>
-      )}
-    </div>
+export default function Sidebar() {
+  const { user, logout } = useData();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
-    <div ref={itemsRef} className={`flex-1 overflow-y-auto ${isMobile ? 'py-4 px-3' : isCollapsed ? 'py-4 px-2' : 'py-6 px-3'}`}>
-      <nav className="space-y-1.5">
-        {navItems.map((item) => {
-          const Icon = iconMap[item.id] || iconMap[item.icon] || Monitor;
-          const isActive = currentPage === item.id;
-
-          return (
-            <button
-              key={item.id}
-              onClick={() => onNavigate(item.id)}
-              className={`
-                nav-item w-full flex items-center rounded-xl
-                transition-all duration-300 group relative overflow-hidden
-                ${isMobile || !isCollapsed ? 'gap-3.5 px-4 py-3.5' : 'justify-center px-2 py-3'}
-                ${isActive
-                  ? 'bg-gradient-to-r from-[#00d4c3]/15 to-transparent text-[#00d4c3] border border-[#00d4c3]/20 shadow-[inset_0_0_12px_rgba(0,212,195,0.05)]'
-                  : 'text-[#6b7280] hover:bg-white/[0.03] hover:text-[#f4f6fb] border border-transparent'
-                }
-              `}
-            >
-              {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#00d4c3] rounded-r-full shadow-[0_0_8px_#00d4c3]" />
-              )}
-              <Icon className={`flex-shrink-0 transition-transform duration-300 group-hover:scale-110 ${
-                isActive ? 'text-[#00d4c3]' : ''
-              } w-5 h-5`} />
-              {(isMobile || !isCollapsed) && (
-                <span className="text-sm font-medium tracking-wide">{item.label}</span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
-    </div>
-
-    <div className={`border-t border-white/[0.04] ${isMobile ? 'p-4' : isCollapsed ? 'p-3' : 'p-4'}`}>
-      {user && (isMobile || !isCollapsed) && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-          <div className="flex items-center gap-2 mb-1">
-            <Cpu size={10} className="text-[#00d4c3]" />
-            <p className="text-[10px] text-[#6b7280] uppercase tracking-wider font-bold">Llama 3 Active</p>
-          </div>
-          <p className="text-sm font-semibold text-[#f4f6fb] truncate">{user.name}</p>
-          <p className="text-[10px] text-[#00d4c3] font-mono mt-0.5">{user.role}</p>
-        </div>
-      )}
-
-      <button
-        onClick={onLogout}
-        className={`
-          w-full flex items-center rounded-xl
-          text-[#6b7280] hover:bg-red-500/10 hover:text-red-500
-          transition-all duration-300 border border-transparent group
-          ${isMobile || !isCollapsed ? 'gap-3.5 px-4 py-3.5' : 'justify-center px-2 py-3'}
-        `}
-      >
-        <LogOut className="flex-shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 w-5 h-5" />
-        {(isMobile || !isCollapsed) && <span className="text-sm font-medium">End Session</span>}
-      </button>
-    </div>
-  </>
-);
-
-export default function Sidebar({
-  currentPage,
-  onNavigate,
-  isCollapsed,
-  isMobileOpen,
-  onToggleCollapse,
-  onCloseMobile,
-  onLogout,
-}: SidebarProps) {
-  const { user } = useData();
-  const sidebarRef = useRef<HTMLDivElement>(null);
-  const mobileSidebarRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<HTMLDivElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   const navItems = user ? getNavItemsForRole(user.role) : [];
 
-  useEffect(() => {
-    if (itemsRef.current && !isCollapsed) {
-      const items = itemsRef.current.querySelectorAll('.nav-item');
-      gsap.fromTo(
-        items,
-        { opacity: 0, x: -15 },
-        { opacity: 1, x: 0, duration: 0.4, stagger: 0.04, ease: 'power2.out' }
-      );
-    }
-  }, [isCollapsed, currentPage]);
+  const initials = user?.name
+    ? user.name
+        .split(/\s+/)
+        .map((p) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : '?';
 
-  useEffect(() => {
-    if (mobileSidebarRef.current && isMobileOpen) {
-      gsap.fromTo(
-        mobileSidebarRef.current,
-        { x: '-100%' },
-        { x: 0, duration: 0.3, ease: 'power3.out' }
-      );
-    }
-  }, [isMobileOpen]);
+  const sidebarInner = (
+    <>
+      <div className="flex h-[4.75rem] items-center justify-between gap-3 border-b border-white/[0.08] px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <motion.div
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00d4c3] to-[#00a896] shadow-lg shadow-[#00d4c3]/25"
+            whileHover={{ scale: 1.04 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+          >
+            <Shield className="h-6 w-6 text-[#050505]" strokeWidth={2} />
+          </motion.div>
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold tracking-tight text-[#f4f6fb]">Aegis AI</p>
+            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6b7280]">
+              Next-Gen SIEM Platform
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2 text-zinc-400 backdrop-blur-md transition-colors hover:border-[#00d4c3]/25 hover:text-[#f4f6fb] lg:hidden"
+          aria-label="Close sidebar"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
 
-  useEffect(() => {
-    if (logoRef.current) {
-      gsap.fromTo(
-        logoRef.current,
-        { opacity: 0, scale: 0.9 },
-        { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(1.7)' }
-      );
-    }
-  }, []);
+      <div className="flex-1 overflow-y-auto py-6">
+        <p className="mb-3 px-5 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-600">Console</p>
+        <NavLinks items={navItems} onNavigate={() => setMobileOpen(false)} />
+      </div>
 
-  const handleLogout = () => {
-    if (window.innerWidth < 1024) {
-      gsap.to(mobileSidebarRef.current, {
-        x: '-100%',
-        duration: 0.3,
-        ease: 'power3.in',
-        onComplete: onLogout,
-      });
-    } else {
-      gsap.to(sidebarRef.current, {
-        opacity: 0,
-        x: -100,
-        duration: 0.4,
-        ease: 'power3.in',
-        onComplete: onLogout,
-      });
-    }
-  };
-
-  const handleNavigate = (page: string) => {
-    onNavigate(page);
-    onCloseMobile();
-  };
-
-  const handleCloseMobile = () => {
-    if (mobileSidebarRef.current) {
-      gsap.to(mobileSidebarRef.current, {
-        x: '-100%',
-        duration: 0.3,
-        ease: 'power3.in',
-        onComplete: onCloseMobile,
-      });
-    } else {
-      onCloseMobile();
-    }
-  };
+      <div className="border-t border-white/[0.08] p-4">
+        {user && (
+          <motion.div
+            className="mb-3 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 backdrop-blur-md"
+            whileHover={{ scale: 1.01 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+          >
+            <Avatar className="h-9 w-9 border border-white/[0.1]">
+              <AvatarFallback className="bg-[#00d4c3]/15 text-xs font-semibold text-[#00d4c3]">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-[#f4f6fb]">{user.name}</p>
+              <p className="truncate text-[11px] uppercase tracking-wider text-zinc-500">{user.role}</p>
+            </div>
+          </motion.div>
+        )}
+        <motion.button
+          type="button"
+          onClick={logout}
+          className="flex w-full items-center gap-3 rounded-xl border border-transparent px-3.5 py-3 text-sm font-medium text-zinc-500 transition-colors hover:border-[#ff3b30]/25 hover:bg-[#ff3b30]/10 hover:text-[#ff3b30]"
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.99 }}
+        >
+          <LogOut className="h-5 w-5 shrink-0" />
+          Log out
+        </motion.button>
+      </div>
+    </>
+  );
 
   return (
     <>
-      <button
-        onClick={() => {
-          gsap.fromTo(
-            mobileSidebarRef.current,
-            { x: '-100%' },
-            { x: 0, duration: 0.3, ease: 'power3.out' }
-          );
-        }}
-        className="lg:hidden fixed top-3 left-3 z-40 p-2.5 rounded-xl bg-[#111318] border border-white/[0.12] text-[#f4f6fb] shadow-lg"
+      <motion.button
+        type="button"
+        onClick={() => setMobileOpen(true)}
+        className="fixed left-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#111318]/80 text-[#f4f6fb] shadow-lg backdrop-blur-xl lg:hidden"
+        aria-label="Open menu"
+        whileHover={{ scale: 1.05 }}
+        whileTap={{ scale: 0.97 }}
       >
-        <Menu className="w-5 h-5" />
-      </button>
+        <Menu className="h-5 w-5" />
+      </motion.button>
 
-      {isMobileOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40"
-          onClick={handleCloseMobile}
+      {mobileOpen && (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-sm lg:hidden"
+          aria-label="Close menu"
+          onClick={() => setMobileOpen(false)}
         />
       )}
 
-      <div
-        ref={mobileSidebarRef}
-        className="lg:hidden fixed inset-y-0 left-0 z-50 w-[280px] bg-gradient-to-b from-[#111318] to-[#0d0f12] border-r border-white/[0.08] flex flex-col transform -translate-x-full"
+      <aside
+        className={cn(
+          shellClass,
+          'fixed inset-y-0 left-0 z-50 w-[288px] -translate-x-full transition-transform duration-300 ease-out lg:z-30 lg:translate-x-0 xl:w-[300px]',
+          mobileOpen && 'translate-x-0'
+        )}
       >
-        <NavContent
-          isMobile
-          isCollapsed={isCollapsed}
-          onToggleCollapse={onToggleCollapse}
-          onCloseMobile={handleCloseMobile}
-          logoRef={logoRef}
-          itemsRef={itemsRef}
-          currentPage={currentPage}
-          onNavigate={handleNavigate}
-          onLogout={handleLogout}
-          user={user}
-          navItems={navItems}
-        />
-      </div>
-
-      <div
-        ref={sidebarRef}
-        className={`hidden lg:flex flex-col bg-gradient-to-b from-[#111318] to-[#0d0f12] border-r border-white/[0.08] transition-all duration-500 h-screen sticky top-0 ${
-          isCollapsed ? 'w-20' : 'w-64 xl:w-72'
-        }`}
-      >
-        <NavContent
-          isCollapsed={isCollapsed}
-          onToggleCollapse={onToggleCollapse}
-          onCloseMobile={handleCloseMobile}
-          logoRef={logoRef}
-          itemsRef={itemsRef}
-          currentPage={currentPage}
-          onNavigate={handleNavigate}
-          onLogout={handleLogout}
-          user={user}
-          navItems={navItems}
-        />
-      </div>
+        <div className="flex h-full min-h-0 flex-col lg:h-screen">{sidebarInner}</div>
+      </aside>
     </>
   );
 }

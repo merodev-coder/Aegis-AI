@@ -113,3 +113,32 @@ export interface NavItem {
   path: string;
   roles: UserRole[];
 }
+
+export interface LoginFormData {
+  username: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
+export interface SignInFormData extends LoginFormData {
+  email: string;
+  confirmPassword: string;
+  fullName?: string;
+  role?: UserRole;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  user?: User;
+  token?: string;
+  error?: string;
+  message?: string;
+}
+
+export interface AuthError {
+  code: string;
+  message: string;
+  field?: string;
+}
+
+export type AuthMode = 'login' | 'signin';

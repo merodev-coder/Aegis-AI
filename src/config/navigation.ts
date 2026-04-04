@@ -1,40 +1,40 @@
 import type { UserRole, NavItem } from '@/types';
 
 export const navigationItems: NavItem[] = [
-  { 
-    id: 'overview', 
-    label: 'Threat Overview', 
-    icon: 'overview', 
-    path: '/overview', 
-    roles: ['admin', 'soc', 'user'] 
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: 'overview',
+    path: '/',
+    roles: ['admin', 'soc', 'user'],
   },
-  { 
-    id: 'scanner', 
-    label: 'AI Log Scanner', 
-    icon: 'scanner', 
-    path: '/scanner', 
-    roles: ['admin', 'soc', 'user'] 
+  {
+    id: 'logs',
+    label: 'Log Scanning',
+    icon: 'logs',
+    path: '/logs',
+    roles: ['admin', 'soc', 'user'],
   },
-  { 
-    id: 'threats', 
-    label: 'Vulnerability Encyclopedia', 
-    icon: 'threats', 
-    path: '/threats', 
-    roles: ['admin', 'soc', 'user'] 
+  {
+    id: 'audit',
+    label: 'Code Auditor',
+    icon: 'scanner',
+    path: '/audit',
+    roles: ['admin', 'soc', 'user'],
   },
-  { 
-    id: 'ai_stats', 
-    label: 'Model Performance', 
-    icon: 'ai_stats', 
-    path: '/analytics', 
-    roles: ['admin', 'soc'] 
+  {
+    id: 'chat',
+    label: 'Security Chat',
+    icon: 'alerts',
+    path: '/chat',
+    roles: ['admin', 'soc', 'user'],
   },
-  { 
-    id: 'logs', 
-    label: 'Logs History', 
-    icon: 'logs', 
-    path: '/logs', 
-    roles: ['admin', 'soc', 'user'] 
+  {
+    id: 'fetch-logs',
+    label: 'Backend Logs',
+    icon: 'server',
+    path: '/fetch-logs',
+    roles: ['admin', 'soc', 'user'],
   },
 ];
 

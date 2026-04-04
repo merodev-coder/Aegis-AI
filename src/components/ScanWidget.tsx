@@ -1,8 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { Upload, File, X, Check, AlertTriangle, Loader2 } from 'lucide-react';
-import { useData } from '@/context/DataContext';
 import gsap from 'gsap';
-import type { Alert } from '@/types';
 
 interface ScanWidgetProps {
   onThreatDetected: () => void;
@@ -15,7 +13,6 @@ export default function ScanWidget({ onThreatDetected }: ScanWidgetProps) {
   const [scannedFile, setScannedFile] = useState<File | null>(null);
   const [scanComplete, setScanComplete] = useState(false);
   const [threatFound, setThreatFound] = useState(false);
-  const { addAlert } = useData();
   const progressRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<SVGCircleElement>(null);
 
@@ -29,37 +26,21 @@ export default function ScanWidget({ onThreatDetected }: ScanWidgetProps) {
     setIsDragging(false);
   }, []);
 
-  const completeScan = useCallback((file: File) => {
-    setIsScanning(false);
-    setScanComplete(true);
-    setThreatFound(true);
+  const completeScan = useCallback(
+    (_file: File) => {
+      setIsScanning(false);
+      setScanComplete(true);
+      setThreatFound(true);
+      onThreatDetected();
 
-    const newAlert: Alert = {
-      id: `ALT-${String(Date.now()).slice(-6)}`,
-      severity: 'critical',
-      timestamp: new Date().toISOString(),
-      host: 'WS-UPLOAD-001',
-      threatName: `Malware.${file.name.split('.')[0].toUpperCase()}.Trojan`,
-      status: 'new',
-      user: 'current.user',
-      description: `Malicious file detected during upload scan: ${file.name}`,
-      evidence: ['File hash match in threat database', 'Suspicious behavior pattern', 'Known malware signature'],
-      iocs: [
-        { type: 'hash', value: `sha256:${Math.random().toString(36).substring(2, 15)}` },
-      ],
-      mitreTactic: 'Initial Access',
-      mitreTechnique: 'T1566.001 - Spearphishing Attachment',
-    };
-
-    addAlert(newAlert);
-    onThreatDetected();
-
-    gsap.fromTo(
-      progressRef.current,
-      { scale: 1 },
-      { scale: 1.1, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }
-    );
-  }, [addAlert, onThreatDetected]);
+      gsap.fromTo(
+        progressRef.current,
+        { scale: 1 },
+        { scale: 1.1, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }
+      );
+    },
+    [onThreatDetected]
+  );
 
   const simulateScan = useCallback((file: File) => {
     setIsScanning(true);
