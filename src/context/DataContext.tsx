@@ -1,13 +1,6 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import type { User, AuthResponse, SignInFormData } from '@/types';
-
-// Mock user data
-const MOCK_USER: User = {
-  id: 'admin-001',
-  username: 'admin',
-  role: 'admin',
-  name: 'Aegis Admin'
-};
+import { AuthService } from '@/services/authService';
 
 interface DataContextType {
   user: User | null;
@@ -22,50 +15,69 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>('mock-jwt-token');
+  const [token, setToken] = useState<string | null>(AuthService.getCurrentToken());
 
   const isAuthenticated = !!user && !!token;
 
-  // Mock login function
+  // We optionally verify token on mount to restore user session, etc.
+  useEffect(() => {
+    const initAuth = async () => {
+      const currentToken = AuthService.getCurrentToken();
+      if (currentToken) {
+        const response = await AuthService.verifyToken(currentToken);
+        if (response.success && response.user) {
+          setUser(response.user);
+          setToken(currentToken);
+        } else {
+          AuthService.logout();
+          setToken(null);
+          setUser(null);
+        }
+      }
+    };
+    initAuth();
+  }, []);
+
   const login = useCallback(async (username: string, password: string): Promise<AuthResponse> => {
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    if (username === 'admin' && password === '00000000') {
-      setUser(MOCK_USER);
-      setToken('mock-jwt-token');
-      localStorage.setItem('aegis-token', 'mock-jwt-token');
-      
-      return {
-        success: true,
-        user: MOCK_USER,
-        token: 'mock-jwt-token',
-        message: 'Login successful'
-      };
-    } else {
+    try {
+      const response = await AuthService.login({ username, password });
+      if (response.success && response.user && response.token) {
+        setUser(response.user);
+        setToken(response.token);
+        localStorage.setItem('aegis-token', response.token);
+      }
+      return response;
+    } catch (error) {
       return {
         success: false,
-        error: 'Invalid login credentials',
+        error: error instanceof Error ? error.message : 'Invalid login credentials',
         message: 'Invalid username or password'
       };
     }
   }, []);
 
-  // Mock signin function
-  const signin = useCallback(async (_data: SignInFormData): Promise<AuthResponse> => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    return {
-      success: false,
-      error: 'Registration disabled in demo mode',
-      message: 'Please use the quick access admin login'
-    };
+  const signin = useCallback(async (data: SignInFormData): Promise<AuthResponse> => {
+    try {
+      const response = await AuthService.signin(data);
+      if (response.success && response.user && response.token) {
+        setUser(response.user);
+        setToken(response.token);
+        localStorage.setItem('aegis-token', response.token);
+      }
+      return response;
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Registration failed',
+        message: 'Failed to create account'
+      };
+    }
   }, []);
 
   const logout = useCallback(() => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem('aegis-token');
+    AuthService.logout();
   }, []);
 
   return (

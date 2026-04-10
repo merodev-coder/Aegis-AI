@@ -388,28 +388,11 @@ export default function Login({ onLogin }: LoginProps) {
 
             <div className="mt-8 pt-6 border-t border-white/[0.05]">
               <div className="grid gap-2">
-                {authMode === 'login' ? (
-                  <>
-                    {['admin'].map((u) => (
-                      <button 
-                        key={u} 
-                        onClick={() => { 
-                          handleInputChange('username', u); 
-                          handleInputChange('password', '00000000'); 
-                        }} 
-                        className="text-[10px] py-2 bg-white/[0.03] border border-white/[0.05] rounded-lg text-[#6b7280] hover:text-[#00d4c3] hover:border-[#00d4c3]/30 transition-all uppercase font-bold tracking-tighter"
-                      >
-                        Quick Access: {u}
-                      </button>
-                    ))}
-                  </>
-                ) : (
-                  <div className="text-center">
-                    <p className="text-[10px] text-[#6b7280]">
-                      By creating an account, you agree to our terms and conditions
-                    </p>
-                  </div>
-                )}
+                <div className="text-center">
+                  <p className="text-[10px] text-[#6b7280]">
+                    By {authMode === 'signin' ? 'creating an account' : 'logging in'}, you agree to our terms and conditions
+                  </p>
+                </div>
               </div>
             </div>
           </div>
